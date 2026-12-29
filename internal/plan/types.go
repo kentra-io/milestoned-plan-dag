@@ -9,7 +9,7 @@ package plan
 import (
 	"fmt"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // Plan is a complete plan: a schema-versioned list of milestones.

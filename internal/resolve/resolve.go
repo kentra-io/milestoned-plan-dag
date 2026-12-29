@@ -16,7 +16,7 @@ import (
 	"github.com/kentra-io/milestoned-plan-dag/internal/dag"
 	"github.com/kentra-io/milestoned-plan-dag/internal/plan"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // Projection is the full machine-readable view of a plan: its milestones in
