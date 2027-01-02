@@ -36,9 +36,10 @@ jobs:
           for goos in linux darwin windows; do
             for goarch in amd64 arm64; do
               echo "Scanning $goos/$goarch"
-              CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch govulncheck ./...
+              CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch govulncheck ./... || failed=1
             done
           done
+          exit "${failed:-0}"
 
   goreleaser:
     needs: govulncheck
