@@ -124,12 +124,15 @@ The release workflow re-checks the pin against the tag and refuses to publish a
 mismatch, so a forgotten bump fails loudly instead of shipping a schema that
 misidentifies itself.
 
-CI then runs `goreleaser release --clean`, which:
+After the tag push, CI:
 
-1. Builds all targets (linux/darwin/windows × amd64/arm64).
-2. Creates the GitHub Release with the archives and `checksums.txt`.
-3. Pushes the updated Homebrew cask to `kentra-io/homebrew-tap` (the third cask
-   in that tap, alongside `constitution`).
+1. Runs `govulncheck` on every target (linux/darwin/windows × amd64/arm64). A
+   known vulnerability the code can reach stops the release here, before
+   anything is published.
+2. Runs `goreleaser release --clean`, which builds all targets, creates the
+   GitHub Release with the archives and `checksums.txt`, and pushes the updated
+   Homebrew cask to `kentra-io/homebrew-tap` (the third cask in that tap,
+   alongside `constitution`).
 
 Validate the config locally before tagging:
 
@@ -140,7 +143,23 @@ goreleaser release --snapshot --clean --skip=publish  # dry run, builds everythi
 
 `./dist` is git-ignored; snapshot artifacts are never committed.
 
+## If the vulnerability check fails
+
+The `govulncheck` log names each vulnerability and the version that fixes it,
+if any.
+
+- **Fixed in a newer Go release:** once that release is out, re-run the
+  workflow on the same tag. It installs the newest stable Go.
+- **Anything else:** fix it on main and cut the next version. Never move or
+  re-push the failed tag: the Go module proxy may already serve it.
+
+Whenever you re-run a release, choose "Re-run all jobs", so the check runs
+again.
+
 ## If a release fails midway
+
+This recipe does not apply to a failed vulnerability check, which publishes
+nothing; see [the section above](#if-the-vulnerability-check-fails).
 
 A tag push that fails partway (e.g. the cask push errors after the GitHub
 Release was created) leaves a partial release and a published tag. GoReleaser

@@ -1,7 +1,8 @@
 name: Release
 
 # Cut a release by pushing a semver tag:  git tag v0.1.0 && git push origin v0.1.0
-# CI then runs GoReleaser (.goreleaser.yaml): builds every target, publishes a
+# CI first runs govulncheck on every released build; a finding stops the release.
+# It then runs GoReleaser (.goreleaser.yaml): builds every target, publishes a
 # GitHub Release with archives + checksums, and pushes the Homebrew cask to
 # kentra-io/homebrew-tap. See docs/releasing.md.
 #
@@ -13,13 +14,39 @@ on:
     tags:
       - "v[0-9]*"
 
-# GoReleaser needs write access to create the GitHub Release and upload assets.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  goreleaser:
+  govulncheck:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          check-latest: true
+          # The goreleaser job must not restore a cache written beside the unpinned scanner.
+          cache: false
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      # The builds in .goreleaser.yaml; one run analyses only one of them.
+      - name: Scan every released build
+        run: |
+          for goos in linux darwin windows; do
+            for goarch in amd64 arm64; do
+              echo "Scanning $goos/$goarch"
+              CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch govulncheck ./... || failed=1
+            done
+          done
+          exit "${failed:-0}"
+
+  goreleaser:
+    needs: govulncheck
+    runs-on: ubuntu-latest
+    # GoReleaser needs write access to create the GitHub Release and upload assets.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
