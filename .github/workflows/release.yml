@@ -14,15 +14,12 @@ on:
     tags:
       - "v[0-9]*"
 
-# GoReleaser needs write access to create the GitHub Release and upload assets.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   govulncheck:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -46,6 +43,9 @@ jobs:
   goreleaser:
     needs: govulncheck
     runs-on: ubuntu-latest
+    # GoReleaser needs write access to create the GitHub Release and upload assets.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
